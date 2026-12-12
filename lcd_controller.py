@@ -104,11 +104,19 @@ class PreparedImage:
 def _resolve_nvapi():
     if ctypes.sizeof(ctypes.c_void_p) != 8:
         raise RuntimeError("Se requiere Python de 64 bits para cargar nvapi64.dll.")
+    sys32_nvapi = os.path.join(
+        os.environ.get("SystemRoot", r"C:\Windows"), "System32", "nvapi64.dll"
+    )
+    if not os.path.isfile(sys32_nvapi):
+        raise RuntimeError(
+            f"No se encontró {sys32_nvapi}. Verificá que el driver de NVIDIA esté instalado."
+        )
     try:
-        nv = ctypes.CDLL("nvapi64.dll")
+        # LOAD_LIBRARY_SEARCH_SYSTEM32 (0x800) prevents DLL hijacking from cwd/app folder
+        nv = ctypes.CDLL(sys32_nvapi, winmode=0x00000800)
     except OSError as exc:
         raise RuntimeError(
-            "No se pudo cargar nvapi64.dll. Verificá que el driver de NVIDIA esté instalado."
+            "No se pudo cargar nvapi64.dll desde System32. Verificá el driver de NVIDIA."
         ) from exc
 
     qi = nv.nvapi_QueryInterface
